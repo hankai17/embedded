@@ -1,0 +1,20 @@
+开发机(win7):
+    netsh interface portproxy add v4tov4 listenaddress=192.168.0.114 listenport=1046 connectaddress=192.168.1.101 connectport=22
+
+编译机(win7-ubuntu):
+    /home/book/linux_embedded/linux-2.6.22.6/drivers_and_test/ *(rw,sync,no_root_squash)
+    exportfs -r
+
+git机(win10):
+    vim ~/.ssh/config 
+    host 192.168.0.114
+        HostKeyAlgorithms +ssh-rsa
+        PubkeyAcceptedKeyTypes +ssh-rsa
+        KexAlgorithms +diffie-hellman-group1-sha1
+        Ciphers +aes256-cbc
+    sshfs -o HostKeyAlgorithms=+ssh-rsa,PubkeyAcceptedKeyTypes=+ssh-rsa,reconnect,uid=0,gid=0,allow_other -p 1046 book@192.168.0.114:/home/book/linux_embedded /root/linux_embedded/
+
+arm板:
+    umount /root/CLionProjects/linux_embedded/
+    mount -t nfs -o nolock,vers=2 192.168.1.101:/home/book/linux_embedded/drivers_and_test/ /mnt
+
