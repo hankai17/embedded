@@ -21,7 +21,7 @@
 #include <linux/device.h>
 #include <linux/compat.h>
 
-struct evdev {
+struct evdev {                                  // evdev虽然名字里有dev但它本身却是个handler 用来管理诸多类dev的
 	int exist;
 	int open;
 	int minor;
@@ -706,7 +706,7 @@ static void evdev_disconnect(struct input_handle *handle)
 		evdev_free(evdev);
 }
 
-static const struct input_device_id evdev_ids[] = {
+static const struct input_device_id evdev_ids[] = {     // handler的id这么简单? dev能匹配上?
 	{ .driver_info = 1 },	/* Matches all devices */
 	{ },			/* Terminating zero entry */
 };

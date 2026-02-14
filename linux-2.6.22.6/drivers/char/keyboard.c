@@ -1110,7 +1110,7 @@ static void kbd_keycode(unsigned int keycode, int down, int hw_raw)
 	struct tty_struct *tty;
 	int shift_final;
 
-	tty = vc->vc_tty;
+	tty = vc->vc_tty;                                               // 按键中断事件 最终上报给tty
 
 	if (tty && (!tty->driver_data)) {
 		/* No driver data? Strange. Okay we fix it then. */
@@ -1281,7 +1281,7 @@ static int kbd_connect(struct input_handler *handler, struct input_dev *dev,
 	handle->handler = handler;
 	handle->name = "kbd";
 
-	error = input_register_handle(handle);
+	error = input_register_handle(handle);              // 隐藏了 udev文件?
 	if (error)
 		goto err_free_handle;
 
@@ -1325,13 +1325,13 @@ static void kbd_start(struct input_handle *handle)
 
 static const struct input_device_id kbd_ids[] = {
 	{
-                .flags = INPUT_DEVICE_ID_MATCH_EVBIT,
+                .flags = INPUT_DEVICE_ID_MATCH_EVBIT,           // 只要上层注册的是按键类(EV_KEY) 那么都归这个handler管理
                 .evbit = { BIT(EV_KEY) },
         },
 
 	{
                 .flags = INPUT_DEVICE_ID_MATCH_EVBIT,
-                .evbit = { BIT(EV_SND) },
+                .evbit = { BIT(EV_SND) },                       //  ...声音...
         },
 
 	{ },    /* Terminating entry */

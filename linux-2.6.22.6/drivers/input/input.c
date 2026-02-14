@@ -43,7 +43,7 @@ static struct input_handler *input_table[8];
  * This function should be used by drivers implementing various input devices
  * See also input_inject_event()
  */
-void input_event(struct input_dev *dev, unsigned int type, unsigned int code, int value)
+void input_event(struct input_dev *dev, unsigned int type, unsigned int code, int value)    // 用户层中断中调用该函数
 {
 	struct input_handle *handle;
 
@@ -189,7 +189,7 @@ void input_event(struct input_dev *dev, unsigned int type, unsigned int code, in
 	if (dev->grab)
 		dev->grab->handler->event(dev->grab, type, code, value);
 	else
-		list_for_each_entry(handle, &dev->h_list, d_node)
+		list_for_each_entry(handle, &dev->h_list, d_node)               // 
 			if (handle->open)
 				handle->handler->event(handle, type, code, value);
 }
@@ -1008,7 +1008,7 @@ struct input_dev *input_allocate_device(void)
 {
 	struct input_dev *dev;
 
-	dev = kzalloc(sizeof(struct input_dev), GFP_KERNEL);
+	dev = kzalloc(sizeof(struct input_dev), GFP_KERNEL);            // dev_hankai0 分配 类dev 并初始化 类dev内部的链表
 	if (dev) {
 		dev->cdev.class = &input_class;
 		dev->cdev.groups = input_dev_attr_groups;
@@ -1129,7 +1129,7 @@ int input_register_device(struct input_dev *dev)
 	if (!dev->setkeycode)
 		dev->setkeycode = input_default_setkeycode;
 
-	list_add_tail(&dev->node, &input_dev_list);
+	list_add_tail(&dev->node, &input_dev_list);                             // dev_hankai1 注册 类dev 即将这个实例 挂到全局链表上
 
 	snprintf(dev->cdev.class_id, sizeof(dev->cdev.class_id),
 		 "input%ld", (unsigned long) atomic_inc_return(&input_no) - 1);
@@ -1189,12 +1189,12 @@ int input_register_handler(struct input_handler *handler)
 		if (input_table[handler->minor >> 5])
 			return -EBUSY;
 
-		input_table[handler->minor >> 5] = handler;
+		input_table[handler->minor >> 5] = handler;                 // handler_hankai0.1 注册handler 即handler挂到全局设备号 跟 全局handler队列上
 	}
 
 	list_add_tail(&handler->node, &input_handler_list);
 
-	list_for_each_entry(dev, &input_dev_list, node)
+	list_for_each_entry(dev, &input_dev_list, node)                 // handler_hankai0.2 handler绑定相应的dev
 		input_attach_handler(dev, handler);
 
 	input_wakeup_procfs_readers();
@@ -1223,14 +1223,14 @@ int input_register_handle(struct input_handle *handle)
 {
 	struct input_handler *handler = handle->handler;
 
-	list_add_tail(&handle->d_node, &handle->dev->h_list);
-	list_add_tail(&handle->h_node, &handler->h_list);
-
-	if (handler->start)
-		handler->start(handle);
-
-	return 0;
-}
+	list_add_tail(&handle->d_node, &handle->dev->h_list);               // handle_hankai0 注册handle到 类dev的h_list上
+	list_add_tail(&handle->h_node, &handler->h_list);                   //                             handler的h_list上
+                                                                        // handle_hankai1 为何把handle挂到 handler抽象层 以及 dev抽象层?
+	if (handler->start)                                                 //                handler抽象层 是管理诸多dev的 这种同时挂到两者上面 是否合理? 是否有冲突?
+		handler->start(handle);                                         // 一个类dev 可能命中该input大类(主设备号13下)的多个handler(次设备号)(eg: 带按键的触摸屏 即命中触摸事件（需要 evdev handler 处理器) 又会产生按键事件（比如触摸屏的物理按键，需要 kbd handler处理器 ) 就会建立多个链接节点(handle|private data)
+                                                                        //      于是把 多个链接节点挂到类dev上
+	return 0;                                                           // 这里 的buttons案例中 button dev 不仅命中evdev handler还会命中 keyboadr handler
+}                                                                       //      所以输出的时候 可以在keyboadr绑定的tty中看到
 EXPORT_SYMBOL(input_register_handle);
 
 void input_unregister_handle(struct input_handle *handle)
@@ -1280,17 +1280,17 @@ static int __init input_init(void)
 {
 	int err;
 
-	err = class_register(&input_class);
-	if (err) {
-		printk(KERN_ERR "input: unable to register input_dev class\n");
-		return err;
-	}
+	err = class_register(&input_class);                                         // input_class_hankai0: input_class全局(全局唯一主设备号13)唯一 而且管理诸多handler(通过存储handler的次设备号 eg evdev的handler的次设备号64) 而 handler跟类dev是实例级别的 且一对多(handler->id_table存放诸多类dev设备)映射
+	if (err) {                                                                  //      当某个类dev注册时 会查看handler的id_table是否已"兼容(input_match_device)"该类设备
+		printk(KERN_ERR "input: unable to register input_dev class\n");         //      如果"兼容"则 构造(connect)链接节点(用户层的private data里面有handle) 并 创建/dev/字符设备   ---> 即看到/dev/字符设备 表示注册成功
+		return err;                                                             // 1. 为何ops放到handler层?  handler层处理read write poll的能力够吗?
+	}                                                                           // 2. 为何又抽象了一层evdev? 这一层不应该我们来写吗?
 
 	err = input_proc_init();
 	if (err)
 		goto fail1;
 
-	err = register_chrdev(INPUT_MAJOR, "input", &input_fops);
+	err = register_chrdev(INPUT_MAJOR, "input", &input_fops);                   // input_class_hankai1 老生常谈 注册字符设备
 	if (err) {
 		printk(KERN_ERR "input: unable to register char major %d", INPUT_MAJOR);
 		goto fail2;
