@@ -56,7 +56,7 @@
  * 	- Add support for different devices
  * 	- Backlight support
  *
- * 2004-09-05: Herbert P�tzl <herbert@13thfloor.at>
+ * 2004-09-05: Herbert P鰐zl <herbert@13thfloor.at>
  *	- added clock (de-)allocation code
  *	- added fixem fbmem option
  *
@@ -64,7 +64,7 @@
  *	- code cleanup
  *	- added a forgotten return in h1940fb_init
  *
- * 2004-07-19: Herbert P�tzl <herbert@13thfloor.at>
+ * 2004-07-19: Herbert P鰐zl <herbert@13thfloor.at>
  *	- code cleanup and extended debugging
  *
  * 2004-07-15: Arnaud Patard <arnaud.patard@rtp-net.org>
@@ -759,7 +759,7 @@ static irqreturn_t s3c2410fb_irq(int irq, void *dev_id)
 
 static char driver_name[]="s3c2410fb";
 
-static int __init s3c2410fb_probe(struct platform_device *pdev)
+static int __init s3c2410fb_probe(struct platform_device *pdev)             // 相当于handler中的connect函数 创建链接节点  // 这里的传参是 用户注册的dev
 {
 	struct s3c2410fb_info *info;
 	struct fb_info	   *fbinfo;
@@ -769,7 +769,7 @@ static int __init s3c2410fb_probe(struct platform_device *pdev)
 	int i;
 	u32 lcdcon1;
 
-	mach_info = pdev->dev.platform_data;
+	mach_info = pdev->dev.platform_data;                                    // mach-smdk2440.c smdk2440_lcd_cfg     // 里面配置有lcd寄存器值
 	if (mach_info == NULL) {
 		dev_err(&pdev->dev,"no platform data for lcd, cannot attach\n");
 		return -EINVAL;
@@ -783,7 +783,7 @@ static int __init s3c2410fb_probe(struct platform_device *pdev)
 		return -ENOENT;
 	}
 
-	fbinfo = framebuffer_alloc(sizeof(struct s3c2410fb_info), &pdev->dev);
+	fbinfo = framebuffer_alloc(sizeof(struct s3c2410fb_info), &pdev->dev);  // 中间层 private_data
 	if (!fbinfo) {
 		return -ENOMEM;
 	}
@@ -793,7 +793,7 @@ static int __init s3c2410fb_probe(struct platform_device *pdev)
 	info->fb = fbinfo;
 	info->dev = &pdev->dev;
 
-	platform_set_drvdata(pdev, fbinfo);
+	platform_set_drvdata(pdev, fbinfo);                                     // 相互绑定?
 
 	dprintk("devinit\n");
 
@@ -826,7 +826,7 @@ static int __init s3c2410fb_probe(struct platform_device *pdev)
 	fbinfo->flags		    = FBINFO_FLAG_DEFAULT;
 	fbinfo->pseudo_palette      = &info->pseudo_pal;
 
-	fbinfo->var.xres	    = mach_info->xres.defval;
+	fbinfo->var.xres	    = mach_info->xres.defval;                       // 物理参数
 	fbinfo->var.xres_virtual    = mach_info->xres.defval;
 	fbinfo->var.yres	    = mach_info->yres.defval;
 	fbinfo->var.yres_virtual    = mach_info->yres.defval;
@@ -863,7 +863,7 @@ static int __init s3c2410fb_probe(struct platform_device *pdev)
 
 	dprintk("got LCD region\n");
 
-	ret = request_irq(irq, s3c2410fb_irq, IRQF_DISABLED, pdev->name, info);
+	ret = request_irq(irq, s3c2410fb_irq, IRQF_DISABLED, pdev->name, info);// 中断
 	if (ret) {
 		dev_err(&pdev->dev, "cannot get irq %d - err %d\n", irq, ret);
 		ret = -EBUSY;
@@ -877,7 +877,7 @@ static int __init s3c2410fb_probe(struct platform_device *pdev)
 		goto release_irq;
 	}
 
-	clk_enable(info->clk);
+	clk_enable(info->clk);                                                  // 时钟
 	dprintk("got and enabled clock\n");
 
 	msleep(1);
@@ -895,14 +895,14 @@ static int __init s3c2410fb_probe(struct platform_device *pdev)
 
 	ret = s3c2410fb_check_var(&fbinfo->var, fbinfo);
 
-	ret = register_framebuffer(fbinfo);
+	ret = register_framebuffer(fbinfo);                                     // fb
 	if (ret < 0) {
 		printk(KERN_ERR "Failed to register framebuffer device: %d\n", ret);
 		goto free_video_memory;
 	}
 
 	/* create device files */
-	device_create_file(&pdev->dev, &dev_attr_debug);
+	device_create_file(&pdev->dev, &dev_attr_debug);                        // dev?
 
 	printk(KERN_INFO "fb%d: %s frame buffer device\n",
 		fbinfo->node, fbinfo->fix.id);

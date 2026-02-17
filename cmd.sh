@@ -18,3 +18,9 @@ arm板:
     umount /root/CLionProjects/linux_embedded/
     mount -t nfs -o nolock,vers=2 192.168.1.101:/home/book/linux_embedded/drivers_and_test/ /mnt
 
+
+#make menuconfig && make uImage && make modules
+#cp arch/arm/boot/uImage /home/book/linux_embedded/drivers_and_test/4.1lcd_drv_4.3
+#cp drivers/video/cfb*.ko /home/book/linux_embedded/drivers_and_test/4.1lcd_drv_4.3/
+#nfs 30000000 192.168.1.101://home/book/linux_embedded/drivers_and_test/4.1lcd_drv_4.3/uImage
+#bootm 30000000

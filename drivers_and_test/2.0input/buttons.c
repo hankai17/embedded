@@ -93,7 +93,7 @@ module_exit(buttons_exit);
 MODULE_LICENSE("GPL");
 /*
 设备层（input_dev）：具体的输入设备（如键盘、鼠标、触摸屏、游戏手柄），负责产生原始输入事件。
-核心层：负责连接设备层和处理层（通过 input_handle 作为桥梁）。
+核心层 (链接节点)：负责连接设备层和处理层（通过 input_handle 作为桥梁）。
 处理层（input_handler）：负责解析特定类型的输入事件（如 evdev、kbd、mousedev、joydev 等），并向上层（用户空间）暴露接口。
 
 */
