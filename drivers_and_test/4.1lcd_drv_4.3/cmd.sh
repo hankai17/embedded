@@ -8,3 +8,4 @@ cat lcd.ko > /dev/fb0
 
 tty1::askfirst:-/bin/sh     # 输入为tty1 输出为shell 
                             # tty1 源码fbcon.c 里面有与fbi交互细节
+                            # 流程是: 按键驱动触发tty1 然后 tty1输出到shell

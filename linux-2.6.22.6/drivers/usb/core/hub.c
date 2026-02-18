@@ -335,7 +335,7 @@ void usb_kick_khubd(struct usb_device *hdev)
 
 
 /* completion function, fires on port status changes and various faults */
-static void hub_irq(struct urb *urb)
+static void hub_irq(struct urb *urb)                                // usb_host_hankai 1.主机的usb控制器(主机usb总线)中断函数
 {
 	struct usb_hub *hub = urb->context;
 	int status;
@@ -369,7 +369,7 @@ static void hub_irq(struct urb *urb)
 	hub->nerrors = 0;
 
 	/* Something happened, let khubd figure it out */
-	kick_khubd(hub);
+	kick_khubd(hub);                                                // usb_host_hankai 2.唤醒 hub_event
 
 resubmit:
 	if (hub->quiescing)
@@ -1129,7 +1129,7 @@ EXPORT_SYMBOL_GPL(usb_root_hub_lost_power);
 
 #endif	/* CONFIG_PM */
 
-static void choose_address(struct usb_device *udev)
+static void choose_address(struct usb_device *udev)                     //
 {
 	int		devnum;
 	struct usb_bus	*bus = udev->bus;
@@ -1140,7 +1140,7 @@ static void choose_address(struct usb_device *udev)
 	devnum = find_next_zero_bit(bus->devmap.devicemap, 128,
 			bus->devnum_next);
 	if (devnum >= 128)
-		devnum = find_next_zero_bit(bus->devmap.devicemap, 128, 1);
+		devnum = find_next_zero_bit(bus->devmap.devicemap, 128, 1);     // port_chg_5.2 hankai 最多外接127个设备 
 
 	bus->devnum_next = ( devnum >= 127 ? 1 : devnum + 1);
 
@@ -1292,14 +1292,14 @@ static int __usb_port_suspend(struct usb_device *, int port1);
  *
  * Only the hub driver or root-hub registrar should ever call this.
  */
-int usb_new_device(struct usb_device *udev)
+int usb_new_device(struct usb_device *udev)                             // port_chg_5.4.0 hankai
 {
 	int err;
 
 	/* Determine quirks */
 	usb_detect_quirks(udev);
 
-	err = usb_get_configuration(udev);
+	err = usb_get_configuration(udev);                                  // port_chg_5.4.1 hankai 把所有描述符读出来 并解析
 	if (err < 0) {
 		dev_err(&udev->dev, "can't read configurations, error %d\n",
 			err);
@@ -1396,8 +1396,8 @@ int usb_new_device(struct usb_device *udev)
 	 * for adding the device files to sysfs and for configuring
 	 * the device.
 	 */
-	err = device_add(&udev->dev);
-	if (err) {
+	err = device_add(&udev->dev);                                       // port_chg_5.4.2 hankai 把dev放入总线dev链表 并 遍历总线drv链表一一匹配之 看能否找到该dev相应的drv
+	if (err) {                                                          //  找到了则 调用drv->probe(类似handler的connect) 函数 
 		dev_err(&udev->dev, "can't device_add, error %d\n", err);
 		if (udev->parent)
 			usb_autosuspend_device(udev->parent);
@@ -2105,7 +2105,7 @@ static int hub_set_address(struct usb_device *udev)
  * pointers, it's not necessary to lock the device.
  */
 static int
-hub_port_init (struct usb_hub *hub, struct usb_device *udev, int port1,
+hub_port_init (struct usb_hub *hub, struct usb_device *udev, int port1,         // port_chg_5.3.0 hankai
 		int retry_counter)
 {
 	static DEFINE_MUTEX(usb_address0_mutex);
@@ -2272,7 +2272,7 @@ hub_port_init (struct usb_hub *hub, struct usb_device *udev, int port1,
 		}
 
 		for (j = 0; j < SET_ADDRESS_TRIES; ++j) {
-			retval = hub_set_address(udev);
+			retval = hub_set_address(udev);                         // port_chg_5.3.1 hankai 给usb设置地址
 			if (retval >= 0)
 				break;
 			msleep(200);
@@ -2292,9 +2292,9 @@ hub_port_init (struct usb_hub *hub, struct usb_device *udev, int port1,
 		if (USE_NEW_SCHEME(retry_counter))
 			break;
 
-		retval = usb_get_device_descriptor(udev, 8);
-		if (retval < 8) {
-			dev_err(&udev->dev, "device descriptor "
+		retval = usb_get_device_descriptor(udev, 8);                // port_chg_5.3.2 hankai 获取   设备描述符结构 (就是一个magic结构体)
+		if (retval < 8) {                                           //                同理有 配置描述符结构 里面又内嵌 接口描述符 
+			dev_err(&udev->dev, "device descriptor "                //                eg: 一个(物理接口)usb声卡设备可以虚拟出来两个逻辑接口(播放与录音接口) 接口里有多个端点描述符(端点描述符越多传输的数据越大越快)
 					"read/%s, error %d\n",
 					"8", retval);
 			if (retval >= 0)
@@ -2411,7 +2411,7 @@ hub_power_remaining (struct usb_hub *hub)
  *		a firmware download)
  * caller already locked the hub
  */
-static void hub_port_connect_change(struct usb_hub *hub, int port1,
+static void hub_port_connect_change(struct usb_hub *hub, int port1,             // port_chg_5.0 hankai
 					u16 portstatus, u16 portchange)
 {
 	struct usb_device *hdev = hub->hdev;
@@ -2482,28 +2482,28 @@ static void hub_port_connect_change(struct usb_hub *hub, int port1,
 		/* reallocate for each attempt, since references
 		 * to the previous one can escape in various ways
 		 */
-		udev = usb_alloc_dev(hdev, hdev->bus, port1);
-		if (!udev) {
-			dev_err (hub_dev,
-				"couldn't allocate port %d usb_device\n",
-				port1);
-			goto done;
-		}
-
+		udev = usb_alloc_dev(hdev, hdev->bus, port1);           // port_chg_5.1 hankai 分配usb dev     又是总线-驱动-设备模型  此文件为
+		if (!udev) {                                            //                                      usb_bus_type
+			dev_err (hub_dev,                                   //                                          /    \
+				"couldn't allocate port %d usb_device\n",       //                             usb_new_device()  usb_register()
+				port1);                                         //                                         /      \
+			goto done;                                          //                                   interface      usb_driver
+		}                                                       //                                                      .id_table[] .probe(插) .disconnect(拔)
+                                                                //                              总线驱动程序        设备驱动程序
 		usb_set_device_state(udev, USB_STATE_POWERED);
 		udev->speed = USB_SPEED_UNKNOWN;
  		udev->bus_mA = hub->mA_per_port;
 		udev->level = hdev->level + 1;
 
 		/* set the address */
-		choose_address(udev);
+		choose_address(udev);                                   // port_chg_5.2 hankai 给usb设备分配地址
 		if (udev->devnum <= 0) {
 			status = -ENOTCONN;	/* Don't retry */
 			goto loop;
 		}
 
 		/* reset and get descriptor */
-		status = hub_port_init(hub, udev, port1, i);
+		status = hub_port_init(hub, udev, port1, i);            // port_chg_5.3 hankai
 		if (status < 0)
 			goto loop;
 
@@ -2563,7 +2563,7 @@ static void hub_port_connect_change(struct usb_hub *hub, int port1,
 
 		/* Run it through the hoops (find a driver, etc) */
 		if (!status) {
-			status = usb_new_device(udev);
+			status = usb_new_device(udev);                              // port_chg_5.4 hankai
 			if (status) {
 				spin_lock_irq(&device_state_lock);
 				hdev->children[port1-1] = NULL;
@@ -2594,7 +2594,7 @@ done:
 	hub_port_disable(hub, port1, 1);
 }
 
-static void hub_events(void)
+static void hub_events(void)                                        // hub_hankai2 处理hub上的事件
 {
 	struct list_head *tmp;
 	struct usb_device *hdev;
@@ -2771,7 +2771,7 @@ static void hub_events(void)
 			}
 
 			if (connect_change)
-				hub_port_connect_change(hub, i,
+				hub_port_connect_change(hub, i,                         // port_chg_hankai_5.0 有新设备到来
 						portstatus, portchange);
 		} /* end for i */
 
@@ -2816,7 +2816,7 @@ loop:
         } /* end while (1) */
 }
 
-static int hub_thread(void *__unused)
+static int hub_thread(void *__unused)                       // hub_hankai_1.0 hub等待事件
 {
 	do {
 		hub_events();
