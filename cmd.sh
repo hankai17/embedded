@@ -1,5 +1,5 @@
 开发机(win7):
-    netsh interface portproxy add v4tov4 listenaddress=192.168.0.114 listenport=1046 connectaddress=192.168.1.101 connectport=22
+    netsh interface portproxy add v4tov4 listenaddress=192.168.0.114 listenport=1046 connectaddress=192.168.100.101 connectport=22
 
 编译机(win7-ubuntu):
     /home/book/linux_embedded/linux-2.6.22.6/drivers_and_test/ *(rw,sync,no_root_squash)
@@ -16,11 +16,11 @@ git机(win10):
 
 arm板:
     umount /root/CLionProjects/linux_embedded/
-    mount -t nfs -o nolock,vers=2 192.168.1.101:/home/book/linux_embedded/drivers_and_test/ /mnt
+    ip addr flush dev eth0 && ip addr add 192.168.100.17/24 dev eth0 && mount -t nfs -o nolock,vers=2 192.168.100.101:/home/book/linux_embedded/drivers_and_test/ /mnt
 
 
 #make menuconfig && make uImage && make modules
 #cp arch/arm/boot/uImage /home/book/linux_embedded/drivers_and_test/4.1lcd_drv_4.3
 #cp drivers/video/cfb*.ko /home/book/linux_embedded/drivers_and_test/4.1lcd_drv_4.3/
-#nfs 30000000 192.168.1.101://home/book/linux_embedded/drivers_and_test/4.1lcd_drv_4.3/uImage
+#nfs 30000000 192.168.100.101://home/book/linux_embedded/drivers_and_test/4.1lcd_drv_4.3/uImage
 #bootm 30000000

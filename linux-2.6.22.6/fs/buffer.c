@@ -2590,7 +2590,7 @@ static int end_bio_bh_io_sync(struct bio *bio, unsigned int bytes_done, int err)
 	return 0;
 }
 
-int submit_bh(int rw, struct buffer_head * bh)
+int submit_bh(int rw, struct buffer_head * bh)                              // hankai2.1 用buffer_head构造bio(block-input-output)
 {
 	struct bio *bio;
 	int ret = 0;
@@ -2629,7 +2629,7 @@ int submit_bh(int rw, struct buffer_head * bh)
 	bio->bi_private = bh;
 
 	bio_get(bio);
-	submit_bio(rw, bio);
+	submit_bio(rw, bio);                                                        // hankai2.2 提交bio (block/ll_rw_blk.c)
 
 	if (bio_flagged(bio, BIO_EOPNOTSUPP))
 		ret = -EOPNOTSUPP;
@@ -2664,7 +2664,7 @@ int submit_bh(int rw, struct buffer_head * bh)
  * All of the buffers must be for the same device, and must also be a
  * multiple of the current approved size for the device.
  */
-void ll_rw_block(int rw, int nr, struct buffer_head *bhs[])
+void ll_rw_block(int rw, int nr, struct buffer_head *bhs[])                 // hankai1 文件系统的出口 
 {
 	int i;
 
@@ -2687,7 +2687,7 @@ void ll_rw_block(int rw, int nr, struct buffer_head *bhs[])
 			if (!buffer_uptodate(bh)) {
 				bh->b_end_io = end_buffer_read_sync;
 				get_bh(bh);
-				submit_bh(rw, bh);
+				submit_bh(rw, bh);                                          // hankai2 submit
 				continue;
 			}
 		}

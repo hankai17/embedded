@@ -1586,7 +1586,7 @@ EXPORT_SYMBOL(blk_remove_plug);
 /*
  * remove the plug and let it rip..
  */
-void __generic_unplug_device(request_queue_t *q)
+void __generic_unplug_device(request_queue_t *q)    // hankai3.3.4 驱动层消费req
 {
 	if (unlikely(blk_queue_stopped(q)))
 		return;
@@ -1594,7 +1594,7 @@ void __generic_unplug_device(request_queue_t *q)
 	if (!blk_remove_plug(q))
 		return;
 
-	q->request_fn(q);
+	q->request_fn(q);                               // hankai3.3.4 执行队列 eg: 驱动中blk_init_queue(do_ramblock_request) 注册的do_ramblock_request这个函数
 }
 EXPORT_SYMBOL(__generic_unplug_device);
 
@@ -2913,7 +2913,7 @@ static void init_request_from_bio(struct request *req, struct bio *bio)
 	req->start_time = jiffies;
 }
 
-static int __make_request(request_queue_t *q, struct bio *bio)
+static int __make_request(request_queue_t *q, struct bio *bio)          // hankai3.3
 {
 	struct request *req;
 	int el_ret, nr_sectors, barrier, err;
@@ -2941,7 +2941,7 @@ static int __make_request(request_queue_t *q, struct bio *bio)
 	if (unlikely(barrier) || elv_queue_empty(q))
 		goto get_rq;
 
-	el_ret = elv_merge(q, &req, bio);
+	el_ret = elv_merge(q, &req, bio);                                   // hankai3.3.1 电梯调度算法 即是合并        // 出现req的概念
 	switch (el_ret) {
 		case ELEVATOR_BACK_MERGE:
 			BUG_ON(!rq_mergeable(req));
@@ -3014,15 +3014,15 @@ get_rq:
 	 * We don't worry about that case for efficiency. It won't happen
 	 * often, and the elevators are able to handle it.
 	 */
-	init_request_from_bio(req, bio);
+	init_request_from_bio(req, bio);                                        // hankai3.3.2 如果合并失败 则使用bio构造req
 
 	spin_lock_irq(q->queue_lock);
 	if (elv_queue_empty(q))
 		blk_plug_device(q);
-	add_request(q, req);
+	add_request(q, req);                                                    // hankai3.3.3 req放入队列
 out:
 	if (sync)
-		__generic_unplug_device(q);
+		__generic_unplug_device(q);                                         // hankai3.3.3
 
 	spin_unlock_irq(q->queue_lock);
 	return 0;
@@ -3125,7 +3125,7 @@ static inline int should_fail_request(struct bio *bio)
  * bi_sector for remaps as it sees fit.  So the values of these fields
  * should NOT be depended on after the call to generic_make_request.
  */
-static inline void __generic_make_request(struct bio *bio)
+static inline void __generic_make_request(struct bio *bio)  // hankai3.1 出现q的概念
 {
 	request_queue_t *q;
 	sector_t maxsector;
@@ -3163,7 +3163,7 @@ static inline void __generic_make_request(struct bio *bio)
 	do {
 		char b[BDEVNAME_SIZE];
 
-		q = bdev_get_queue(bio->bi_bdev);
+		q = bdev_get_queue(bio->bi_bdev);               // hankai3.2 获取bio的q 这个q正是驱动层提供的
 		if (!q) {
 			printk(KERN_ERR
 			       "generic_make_request: Trying to access "
@@ -3220,7 +3220,7 @@ end_io:
 			}
 		}
 
-		ret = q->make_request_fn(q, bio);
+		ret = q->make_request_fn(q, bio);                       // hankai3.3 分配req
 	} while (ret);
 }
 
@@ -3235,7 +3235,7 @@ end_io:
  * then a make_request is active, and new requests should be added
  * at the tail
  */
-void generic_make_request(struct bio *bio)
+void generic_make_request(struct bio *bio)                      // hankai3.0 
 {
 	if (current->bio_tail) {
 		/* make_request is active */
@@ -3269,7 +3269,7 @@ void generic_make_request(struct bio *bio)
 			current->bio_tail = &current->bio_list;
 		else
 			bio->bi_next = NULL;
-		__generic_make_request(bio);
+		__generic_make_request(bio);                            // hankai3.1
 		bio = current->bio_list;
 	} while (bio);
 	current->bio_tail = NULL; /* deactivate */
@@ -3287,7 +3287,7 @@ EXPORT_SYMBOL(generic_make_request);
  * interfaces, @bio must be presetup and ready for I/O.
  *
  */
-void submit_bio(int rw, struct bio *bio)
+void submit_bio(int rw, struct bio *bio)                    // hankai2.2 提交bio
 {
 	int count = bio_sectors(bio);
 
@@ -3310,7 +3310,7 @@ void submit_bio(int rw, struct bio *bio)
 			bdevname(bio->bi_bdev,b));
 	}
 
-	generic_make_request(bio);
+	generic_make_request(bio);                              // hankai3 使用bio构造通用的请求
 }
 
 EXPORT_SYMBOL(submit_bio);
