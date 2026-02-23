@@ -28,10 +28,10 @@ static int major;
 static int cnt = 0;
 
 static int ramblock_getgeo(struct block_device *bdev,
-        struct hd_geometry *geo) {                  // Ìá¹©Ğé¼ÙµÄ ÖùÃæ ÒÔÆ­¹ıfdisk·ÖÇø¹¤¾ß
-    geo->heads     = 2;                             // 2Ãæ // ÈİÁ¿=heads*cylinders*sectors*512
-    geo->cylinders = 32;                            // 32»·
-    geo->sectors   = RAMBLOCK_SIZE/2/32/512;        // 32ÉÈ Ò»»·ÉÈÇøÊı Ò»¸öÉÈÇø512
+        struct hd_geometry *geo) {                  // æä¾›è™šå‡çš„ æŸ±é¢ ä»¥éª—è¿‡fdiskåˆ†åŒºå·¥å…·
+    geo->heads     = 2;                             // 2é¢ // å®¹é‡=heads*cylinders*sectors*512
+    geo->cylinders = 32;                            // 32ç¯
+    geo->sectors   = RAMBLOCK_SIZE/2/32/512;        // 32æ‰‡ ä¸€ç¯æ‰‡åŒºæ•° ä¸€ä¸ªæ‰‡åŒº512
     return 0;
 }
 
@@ -64,19 +64,19 @@ static void do_ramblock_request(request_queue_t *q) {
 }
 
 static int ramblock_init(void) {
-    ramblock_disk = alloc_disk(16);                     // 1 ·ÖÅäÒ»¸ögendisk½á¹¹Ìå // ´ÎÉè±¸(·ÖÇøÏà¹Ø)ºÅ¸öÊı: ·ÖÇø¸öÊı+1
+    ramblock_disk = alloc_disk(16);                     // 1 åˆ†é…ä¸€ä¸ªgendiskç»“æ„ä½“ // æ¬¡è®¾å¤‡(åˆ†åŒºç›¸å…³)å·ä¸ªæ•°: åˆ†åŒºä¸ªæ•°+1
     ramblock_queue = blk_init_queue(do_ramblock_request,
-        &ramblock_lock);                                // 2.1 ·ÖÅä/ÉèÖÃ¶ÓÁĞ: Ìá¹©¶ÁĞ´ÄÜÁ¦  // Ìá¹©¶ÓÁĞ´¦Àíº¯Êı
+        &ramblock_lock);                                // 2.1 åˆ†é…/è®¾ç½®é˜Ÿåˆ—: æä¾›è¯»å†™èƒ½åŠ›  // æä¾›é˜Ÿåˆ—å¤„ç†å‡½æ•°
     ramblock_disk->queue = ramblock_queue;
-    major = register_blkdev(0, "ramblock");             // 2.2 ÉèÖÃÆäËûÊôĞÔ: ±ÈÈçÈİÁ¿  cat /proc/devices
+    major = register_blkdev(0, "ramblock");             // 2.2 è®¾ç½®å…¶ä»–å±æ€§: æ¯”å¦‚å®¹é‡  cat /proc/devices
     ramblock_disk->major       = major;
     ramblock_disk->first_minor = 0;
     sprintf(ramblock_disk->disk_name, "ramblock");
     ramblock_disk->fops        = &ramblock_fops;
-    set_capacity(ramblock_disk, RAMBLOCK_SIZE / 512);   // ÒÔÉÈÇø¸öÊıÎªµ¥Î» Ã¿ÉÈÇø512×Ö½Ú
+    set_capacity(ramblock_disk, RAMBLOCK_SIZE / 512);   // ä»¥æ‰‡åŒºä¸ªæ•°ä¸ºå•ä½ æ¯æ‰‡åŒº512å­—èŠ‚
     ramblock_buf = kzalloc(RAMBLOCK_SIZE, GFP_KERNEL);
-                                                        // 3 Ó²¼şÏà¹Ø²Ù×÷
-    add_disk(ramblock_disk);                            // 4 ×¢²á
+                                                        // 3 ç¡¬ä»¶ç›¸å…³æ“ä½œ
+    add_disk(ramblock_disk);                            // 4 æ³¨å†Œ
     return 0;
 }
 
@@ -88,7 +88,7 @@ static void ramblock_exit(void) {
     kfree(ramblock_buf);
 }
 
-module_init(ramblock_init);                 // ²Î¿¼: drivers\block\xd.c drivers\block\z2ram.c
+module_init(ramblock_init);                 // å‚è€ƒ: drivers\block\xd.c drivers\block\z2ram.c
 module_exit(ramblock_exit);
 
 MODULE_LICENSE("GPL");

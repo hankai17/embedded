@@ -2364,10 +2364,10 @@ int nand_scan_ident(struct mtd_info *mtd, int maxchips)
 	/* Get buswidth to select the correct functions */
 	busw = chip->options & NAND_BUSWIDTH_16;
 	/* Set the default functions */
-	nand_set_defaults(chip, busw);
+	nand_set_defaults(chip, busw);                              // hankai 2.3.1 设置默认函数    // 里面都是依赖翻转 调用chip的接口|泛函数
 
 	/* Read the flash type */
-	type = nand_get_flash_type(mtd, chip, busw, &nand_maf_id);
+	type = nand_get_flash_type(mtd, chip, busw, &nand_maf_id);  // hankai 2.3.2 获取flash类型
 
 	if (IS_ERR(type)) {
 		printk(KERN_WARNING "No NAND device found!!!\n");

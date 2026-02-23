@@ -42,7 +42,7 @@ static LIST_HEAD(mtd_notifiers);
  *	if the number of present devices exceeds MAX_MTD_DEVICES (i.e. 16)
  */
 
-int add_mtd_device(struct mtd_info *mtd)
+int add_mtd_device(struct mtd_info *mtd)        // hankai2.4.2
 {
 	int i;
 
@@ -70,7 +70,7 @@ int add_mtd_device(struct mtd_info *mtd)
 			DEBUG(0, "mtd: Giving out device %d to %s\n",i, mtd->name);
 			/* No need to get a refcount on the module containing
 			   the notifier, since we hold the mtd_table_mutex */
-			list_for_each(this, &mtd_notifiers) {
+			list_for_each(this, &mtd_notifiers) {               // hankai2.4.3  观察者模式 把被观察对象mtd告知上层的???
 				struct mtd_notifier *not = list_entry(this, struct mtd_notifier, list);
 				not->add(mtd);
 			}
@@ -145,7 +145,7 @@ void register_mtd_user (struct mtd_notifier *new)
 
 	mutex_lock(&mtd_table_mutex);
 
-	list_add(&new->list, &mtd_notifiers);
+	list_add(&new->list, &mtd_notifiers);               // hankai2.4.3 观察者模式之注册 被通知对象
 
  	__module_get(THIS_MODULE);
 

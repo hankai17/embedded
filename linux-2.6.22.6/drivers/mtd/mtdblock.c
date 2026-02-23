@@ -352,7 +352,7 @@ static void mtdblock_add_mtd(struct mtd_blktrans_ops *tr, struct mtd_info *mtd)
 	if (!(mtd->flags & MTD_WRITEABLE))
 		dev->readonly = 1;
 
-	add_mtd_blktrans_dev(dev);
+	add_mtd_blktrans_dev(dev);  // hankai2.4.3
 }
 
 static void mtdblock_remove_dev(struct mtd_blktrans_dev *dev)
@@ -378,7 +378,7 @@ static struct mtd_blktrans_ops mtdblock_tr = {
 
 static int __init init_mtdblock(void)
 {
-	return register_mtd_blktrans(&mtdblock_tr);
+	return register_mtd_blktrans(&mtdblock_tr);                     // hankai2.4.3
 }
 
 static void __exit cleanup_mtdblock(void)

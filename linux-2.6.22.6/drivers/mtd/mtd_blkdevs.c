@@ -209,7 +209,7 @@ struct block_device_operations mtd_blktrans_ops = {
 	.getgeo		= blktrans_getgeo,
 };
 
-int add_mtd_blktrans_dev(struct mtd_blktrans_dev *new)
+int add_mtd_blktrans_dev(struct mtd_blktrans_dev *new)      // hankai2.4.3
 {
 	struct mtd_blktrans_ops *tr = new->tr;
 	struct list_head *this;
@@ -254,7 +254,7 @@ int add_mtd_blktrans_dev(struct mtd_blktrans_dev *new)
 	if (!tr->writesect)
 		new->readonly = 1;
 
-	gd = alloc_disk(1 << tr->part_bits);
+	gd = alloc_disk(1 << tr->part_bits);    // 2.4.3.1  mtd中实现的block驱动层
 	if (!gd) {
 		list_del(&new->list);
 		return -ENOMEM;
@@ -282,12 +282,12 @@ int add_mtd_blktrans_dev(struct mtd_blktrans_dev *new)
 
 	gd->private_data = new;
 	new->blkcore_priv = gd;
-	gd->queue = tr->blkcore_priv->rq;
+	gd->queue = tr->blkcore_priv->rq;           // 2.4.3.2 block driver层的队列
 
 	if (new->readonly)
 		set_disk_ro(gd, 1);
 
-	add_disk(gd);
+	add_disk(gd);                               // 2.4.3.3 add_disk
 
 	return 0;
 }
@@ -333,7 +333,7 @@ static void blktrans_notify_add(struct mtd_info *mtd)
 	list_for_each(this, &blktrans_majors) {
 		struct mtd_blktrans_ops *tr = list_entry(this, struct mtd_blktrans_ops, list);
 
-		tr->add_mtd(tr, mtd);
+		tr->add_mtd(tr, mtd);       // hankai2.4.3 mtdblock_add_mtd
 	}
 
 }
@@ -343,7 +343,7 @@ static struct mtd_notifier blktrans_notifier = {
 	.remove = blktrans_notify_remove,
 };
 
-int register_mtd_blktrans(struct mtd_blktrans_ops *tr)
+int register_mtd_blktrans(struct mtd_blktrans_ops *tr)      // hankai2.4.3
 {
 	int ret, i;
 
@@ -351,7 +351,7 @@ int register_mtd_blktrans(struct mtd_blktrans_ops *tr)
 	   registered, to prevent the link/init ordering from fucking
 	   us over. */
 	if (!blktrans_notifier.list.next)
-		register_mtd_user(&blktrans_notifier);
+		register_mtd_user(&blktrans_notifier);              // hankai2.4.3
 
 	tr->blkcore_priv = kzalloc(sizeof(*tr->blkcore_priv), GFP_KERNEL);
 	if (!tr->blkcore_priv)

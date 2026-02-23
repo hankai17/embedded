@@ -664,7 +664,7 @@ static void s3c2410_nand_init_chip(struct s3c2410_nand_info *info,
  * nand layer to look for devices
 */
 
-static int s3c24xx_nand_probe(struct platform_device *pdev,
+static int s3c24xx_nand_probe(struct platform_device *pdev,         // hankai2
 			      enum s3c_cpu_type cpu_type)
 {
 	struct s3c2410_platform_nand *plat = to_nand_plat(pdev);
@@ -732,7 +732,7 @@ static int s3c24xx_nand_probe(struct platform_device *pdev,
 
 	/* initialise the hardware */
 
-	err = s3c2410_nand_inithw(info, pdev);
+	err = s3c2410_nand_inithw(info, pdev);                          // hankai2.1 初始化芯片
 	if (err != 0)
 		goto exit_error;
 
@@ -760,12 +760,12 @@ static int s3c24xx_nand_probe(struct platform_device *pdev,
 	for (setno = 0; setno < nr_sets; setno++, nmtd++) {
 		pr_debug("initialising set %d (%p, info %p)\n", setno, nmtd, info);
 
-		s3c2410_nand_init_chip(info, nmtd, sets);
+		s3c2410_nand_init_chip(info, nmtd, sets);                               // hankai 2.2 初始化芯片
 
-		nmtd->scan_res = nand_scan(&nmtd->mtd, (sets) ? sets->nr_chips : 1);
+		nmtd->scan_res = nand_scan(&nmtd->mtd, (sets) ? sets->nr_chips : 1);    // hankai 2.3 扫描
 
 		if (nmtd->scan_res == 0) {
-			s3c2410_nand_add_partition(info, nmtd, sets);
+			s3c2410_nand_add_partition(info, nmtd, sets);                       // hankai 2.4 添加分区
 		}
 
 		if (sets != NULL)
@@ -851,7 +851,7 @@ static struct platform_driver s3c2410_nand_driver = {
 	},
 };
 
-static struct platform_driver s3c2440_nand_driver = {
+static struct platform_driver s3c2440_nand_driver = {           // hankai1
 	.probe		= s3c2440_nand_probe,
 	.remove		= s3c2410_nand_remove,
 	.suspend	= s3c24xx_nand_suspend,

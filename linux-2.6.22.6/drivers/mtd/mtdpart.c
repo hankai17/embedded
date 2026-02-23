@@ -315,7 +315,7 @@ int del_mtd_partitions(struct mtd_info *master)
  * (Q: should we register the master MTD object as well?)
  */
 
-int add_mtd_partitions(struct mtd_info *master,
+int add_mtd_partitions(struct mtd_info *master,                 // hankai 2.4.1
 		       const struct mtd_partition *parts,
 		       int nbparts)
 {
@@ -480,7 +480,7 @@ int add_mtd_partitions(struct mtd_info *master,
 		else
 		{
 			/* register our partition */
-			add_mtd_device(&slave->mtd);
+			add_mtd_device(&slave->mtd);            // hankai 2.4.2
 			slave->registered = 1;
 		}
 	}

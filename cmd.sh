@@ -15,6 +15,7 @@ git机(win10):
     sshfs -o HostKeyAlgorithms=+ssh-rsa,PubkeyAcceptedKeyTypes=+ssh-rsa,reconnect,uid=0,gid=0,allow_other -p 1046 book@192.168.0.114:/home/book/linux_embedded /root/linux_embedded/
 
 arm板:
+    400MHZ主频    ARM920T内核  NandFlash_256MB_8bit NorFlash_2M SDRAM_32*2MB_133MHZ_32bit LCD_4.3
     umount /root/CLionProjects/linux_embedded/
     ip addr flush dev eth0 && ip addr add 192.168.100.17/24 dev eth0 && mount -t nfs -o nolock,vers=2 192.168.100.101:/home/book/linux_embedded/drivers_and_test/ /mnt
 
