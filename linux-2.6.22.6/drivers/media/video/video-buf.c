@@ -51,7 +51,7 @@ MODULE_LICENSE("GPL");
 	printk(KERN_DEBUG "vbuf: " fmt , ## arg)
 
 struct scatterlist*
-videobuf_vmalloc_to_sg(unsigned char *virt, int nr_pages)
+videobuf_vmalloc_to_sg(unsigned char *virt, int nr_pages)	// 找到 虚拟内存 相应的所有 物理页表
 {
 	struct scatterlist *sglist;
 	struct page *pg;
@@ -124,7 +124,7 @@ void videobuf_dma_init(struct videobuf_dmabuf *dma)
 	dma->magic = MAGIC_DMABUF;
 }
 
-int videobuf_dma_init_user(struct videobuf_dmabuf *dma, int direction,
+int videobuf_dma_init_user(struct videobuf_dmabuf *dma, int direction,	// 用户层提供的buffer作为源 切成dam pages
 			   unsigned long data, unsigned long size)
 {
 	unsigned long first,last;
@@ -298,15 +298,15 @@ int videobuf_dma_free(struct videobuf_dmabuf *dma)
 
 /* --------------------------------------------------------------------- */
 
-void* videobuf_alloc(unsigned int size)
+void* videobuf_alloc(unsigned int size)			// hankai1 分配vb 并初始化 // vb中 有3个队列: stream(挂点) 中断(挂点) 同步(done)队列
 {
 	struct videobuf_buffer *vb;
 
 	vb = kzalloc(size,GFP_KERNEL);
 	if (NULL != vb) {
-		videobuf_dma_init(&vb->dma);
-		init_waitqueue_head(&vb->done);
-		vb->magic     = MAGIC_BUFFER;
+		videobuf_dma_init(&vb->dma);		// 初始化
+		init_waitqueue_head(&vb->done);		// 初始化 vb的done同步队列
+		vb->magic     = MAGIC_BUFFER; 		
 	}
 	return vb;
 }
@@ -430,7 +430,7 @@ int videobuf_pci_dma_unmap(struct pci_dev *pci,struct videobuf_dmabuf *dma)
 	return (videobuf_dma_unmap(&q,dma));
 }
 
-void videobuf_queue_init(struct videobuf_queue* q,
+void videobuf_queue_init(struct videobuf_queue* q,			// hankai2 QBuffer(一个dev只有一个队列即stream)的stream队列 把诸多vb 串起来
 			 struct videobuf_queue_ops *ops,
 			 void *dev,
 			 spinlock_t *irqlock,
@@ -441,7 +441,7 @@ void videobuf_queue_init(struct videobuf_queue* q,
 {
 	memset(q,0,sizeof(*q));
 	q->irqlock = irqlock;
-	q->dev     = dev;
+	q->dev     = dev;						// hankai2.1 QB跟 dev绑定
 	q->type    = type;
 	q->field   = field;
 	q->msize   = msize;
@@ -631,12 +631,12 @@ videobuf_reqbufs(struct videobuf_queue *q,
 	if (count > VIDEO_MAX_FRAME)
 		count = VIDEO_MAX_FRAME;
 	size = 0;
-	q->ops->buf_setup(q,&count,&size);
+	q->ops->buf_setup(q,&count,&size);					// hankai3.1 Qsetup
 	size = PAGE_ALIGN(size);
 	dprintk(1,"reqbufs: bufs=%d, size=0x%x [%d pages total]\n",
 		count, size, (count*size)>>PAGE_SHIFT);
 
-	retval = videobuf_mmap_setup(q,count,size,req->memory);
+	retval = videobuf_mmap_setup(q,count,size,req->memory);			// hankai3.1 Qsetup
 	if (retval < 0) {
 		dprintk(1,"reqbufs: mmap setup returned %d\n",retval);
 		goto done;
@@ -669,7 +669,7 @@ videobuf_querybuf(struct videobuf_queue *q, struct v4l2_buffer *b)
 }
 
 int
-videobuf_qbuf(struct videobuf_queue *q,
+videobuf_qbuf(struct videobuf_queue *q,				// hankai3.2 prepare|生产阶段 将上层生产的buffer(这次是真实(dma)内存 会将其分割成page) 入到dev层的队列上
 	      struct v4l2_buffer *b)
 {
 	struct videobuf_buffer *buf;
@@ -731,7 +731,7 @@ videobuf_qbuf(struct videobuf_queue *q,
 		}
 		if (STATE_NEEDS_INIT != buf->state && buf->baddr != b->m.userptr)
 			q->ops->buf_release(q,buf);
-		buf->baddr = b->m.userptr;
+		buf->baddr = b->m.userptr;					// hankai3.2 prepare 指向上层分配的地址 底层可能会将其分割成诸多物理地址页
 		break;
 	case V4L2_MEMORY_OVERLAY:
 		buf->boff = b->m.offset;
@@ -743,17 +743,17 @@ videobuf_qbuf(struct videobuf_queue *q,
 
 	dprintk(1,"qbuf: requesting next field\n");
 	field = videobuf_next_field(q);
-	retval = q->ops->buf_prepare(q,buf,field);
+	retval = q->ops->buf_prepare(q,buf,field);				// hankai3.2 prepare 里面会调用 videobuf_iolock 切割成物理地址页
 	if (0 != retval) {
 		dprintk(1,"qbuf: buffer_prepare returned %d\n",retval);
 		goto done;
 	}
 
-	list_add_tail(&buf->stream,&q->stream);
+	list_add_tail(&buf->stream,&q->stream);					// hankai3.2 buf中的stream从何而来? v4l2?  这个buffer里有没有数据? 数据从何而来?
 	if (q->streaming) {
 		if (q->irqlock)
 			spin_lock_irqsave(q->irqlock,flags);
-		q->ops->buf_queue(q,buf);
+		q->ops->buf_queue(q,buf);					// hankai3.3 queue  会把这个buf挂到底层队列上 并唤醒底层睡眠
 		if (q->irqlock)
 			spin_unlock_irqrestore(q->irqlock,flags);
 	}
@@ -767,7 +767,7 @@ videobuf_qbuf(struct videobuf_queue *q,
 
 int
 videobuf_dqbuf(struct videobuf_queue *q,
-	       struct v4l2_buffer *b, int nonblocking)
+	       struct v4l2_buffer *b, int nonblocking)				// hankai3.4
 {
 	struct videobuf_buffer *buf;
 	int retval;
@@ -787,8 +787,8 @@ videobuf_dqbuf(struct videobuf_queue *q,
 		dprintk(1,"dqbuf: stream running\n");
 		goto done;
 	}
-	buf = list_entry(q->stream.next, struct videobuf_buffer, stream);
-	retval = videobuf_waiton(buf, nonblocking, 1);
+	buf = list_entry(q->stream.next, struct videobuf_buffer, stream);	// buf跟stream是一一对应的
+	retval = videobuf_waiton(buf, nonblocking, 1);				// 等待 dev底层释放(vivi_fillbuff) buf
 	if (retval < 0) {
 		dprintk(1,"dqbuf: waiton returned %d\n",retval);
 		goto done;
@@ -942,7 +942,7 @@ ssize_t videobuf_read_one(struct videobuf_queue *q,
 		q->read_buf->memory = V4L2_MEMORY_USERPTR;
 		q->read_buf->bsize = count; /* preferred size */
 		field = videobuf_next_field(q);
-		retval = q->ops->buf_prepare(q,q->read_buf,field);
+		retval = q->ops->buf_prepare(q,q->read_buf,field);  // 入底层的queued队
 		if (0 != retval) {
 			kfree (q->read_buf);
 			q->read_buf = NULL;
@@ -957,7 +957,7 @@ ssize_t videobuf_read_one(struct videobuf_queue *q,
 	}
 
 	/* wait until capture is done */
-	retval = videobuf_waiton(q->read_buf, nonblocking, 1);
+	retval = videobuf_waiton(q->read_buf, nonblocking, 1);  // 底层动填充视频数据完毕
 	if (0 != retval)
 		goto done;
 	videobuf_dma_sync(q,&q->read_buf->dma);
@@ -976,7 +976,7 @@ ssize_t videobuf_read_one(struct videobuf_queue *q,
 	if (bytes > q->read_buf->size - q->read_off)
 		bytes = q->read_buf->size - q->read_off;
 	retval = -EFAULT;
-	if (copy_to_user(data, q->read_buf->dma.vmalloc+q->read_off, bytes))
+	if (copy_to_user(data, q->read_buf->dma.vmalloc+q->read_off, bytes))    // 拷贝到上层
 		goto done;
 
 	retval = bytes;
@@ -1248,9 +1248,9 @@ static struct vm_operations_struct videobuf_vm_ops =
 };
 
 int videobuf_mmap_setup(struct videobuf_queue *q,
-			unsigned int bcount, unsigned int bsize,
-			enum v4l2_memory memory)
-{
+			unsigned int bcount, unsigned int bsize,	// hankai3.1 setup 大概意思是 QB 管理诸多buffer buffer分配分多个个阶段 这里是第一个阶段setup
+			enum v4l2_memory memory)			// 	setup 意思是只分配buffer描述 但是不分配buffer中的dma内存片 分配dma内存是在
+{									//	3.2的prepare阶段中
 	unsigned int i;
 	int err;
 
@@ -1423,3 +1423,9 @@ EXPORT_SYMBOL_GPL(videobuf_mmap_mapper);
  * c-basic-offset: 8
  * End:
  */
+// vb中 有3个队列: stream(挂点挂到QB的stream队列上) queue(挂点挂到底层的queued|active队列上) 同步(done)队列
+// 3.1 setup分配 buffer头
+// 3.2 prepare|生产 这个阶段buffer是没有数据的 分配buffer并切割 并把这个buffer挂到 底层/dev的queued|active队列上
+// 底层定时器 vivi_thread_tick中 遍历active|queued队列上的buf元素
+//      调用vivi_fillbuff手动生产视频数据并拷贝到 这个buf元素里(这个buf对应上层mmap映射的空间?) 然后从queue上摘下来 发送done通知
+//  vivi_vid_timeout 中"交换"queued|active队列

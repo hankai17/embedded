@@ -128,10 +128,10 @@ struct vivi_fmt {
 };
 
 static struct vivi_fmt format = {
-	.name     = "4:2:2, packed, YUYV",
+	.name     = "4:2:2, packed, YUYV",			// hankai2.3 4个亮度像素Y:2个色度U:2个色度V => 即8个字节表示4个像素点
 	.fourcc   = V4L2_PIX_FMT_YUYV,
-	.depth    = 16,
-};
+	.depth    = 16,						// 每个像素点需要两个字节 即16位表示
+};								//     视频格式 就是按照这种方式打包的 显示视频的时候需要拆包 按点进行显示
 
 struct sg_to_addr {
 	int pos;
@@ -150,7 +150,7 @@ struct vivi_buffer {
 #endif
 };
 
-struct vivi_dmaqueue {
+struct vivi_dmaqueue {						// hankai0.3 设备的三大队列
 	struct list_head       active;
 	struct list_head       queued;
 	struct timer_list      timeout;
@@ -165,7 +165,7 @@ struct vivi_dmaqueue {
 
 static LIST_HEAD(vivi_devlist);
 
-struct vivi_dev {
+struct vivi_dev {						// hankai0.1 vvd
 	struct list_head           vivi_devlist;
 
 	struct semaphore           lock;
@@ -174,9 +174,9 @@ struct vivi_dev {
 
 	/* various device info */
 	unsigned int               resources;
-	struct video_device        vfd;
-
-	struct vivi_dmaqueue       vidq;
+	struct video_device        vfd;				// hankai0 vfd是 video类的接口类/interface 是一个抽象层
+								// 	这个抽象层 被v4l2框架所调用?
+	struct vivi_dmaqueue       vidq;			// 三大队列
 
 	/* Several counters */
 	int                        h,m,s,us,jiffies;
@@ -189,7 +189,7 @@ struct vivi_fh {
 	/* video capture */
 	struct vivi_fmt            *fmt;
 	unsigned int               width,height;
-	struct videobuf_queue      vb_vidq;
+	struct videobuf_queue      vb_vidq;			// buf队列
 
 	enum v4l2_buf_type         type;
 };
@@ -409,7 +409,7 @@ end:
 	return;
 #endif
 }
-static void vivi_fillbuff(struct vivi_dev *dev,struct vivi_buffer *buf)
+static void vivi_fillbuff(struct vivi_dev *dev,struct vivi_buffer *buf) // 帧数据 拷贝到用户层 然后从queue上摘下来 并通知同步队列
 {
 	int h,pos=0;
 	int hmax  = buf->vb.height;
@@ -796,7 +796,7 @@ buffer_queue(struct videobuf_queue *vq, struct videobuf_buffer *vb)
 		dprintk(2,"[%p/%d] buffer_queue - append to queued\n",
 			buf, buf->vb.i);
 	} else if (list_empty(&vidq->active)) {
-		list_add_tail(&buf->vb.queue,&vidq->active);
+		list_add_tail(&buf->vb.queue,&vidq->active);			// 把上层的buffer挂到 设备的active或者queued队列上 并唤醒
 
 		buf->vb.state = STATE_ACTIVE;
 		mod_timer(&vidq->timeout, jiffies+BUFFER_TIMEOUT);
@@ -1197,7 +1197,7 @@ static int vidioc_s_ctrl (struct file *file, void *priv,
 
 #define line_buf_size(norm) (norm_maxw(norm)*(format.depth+7)/8)
 
-static int vivi_open(struct inode *inode, struct file *file)
+static int vivi_open(struct inode *inode, struct file *file)			// hankai2.0 应用层打开/dev/video0 // videodev.c video_open 
 {
 	int minor = iminor(inode);
 	struct vivi_dev *h,*dev = NULL;
@@ -1227,18 +1227,18 @@ static int vivi_open(struct inode *inode, struct file *file)
 				minor,v4l2_type_names[type],dev->users);
 
 	/* allocate + initialize per filehandle data */
-	fh = kzalloc(sizeof(*fh),GFP_KERNEL);
+	fh = kzalloc(sizeof(*fh),GFP_KERNEL);					// hankai2.1 上层文件file 绑定priv
 	if (NULL == fh) {
 		dev->users--;
 		return -ENOMEM;
 	}
 
 	file->private_data = fh;
-	fh->dev      = dev;
+	fh->dev      = dev;							// priv绑定 vvd
 
 	fh->type     = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-	fh->fmt      = &format;
-	fh->width    = 640;
+	fh->fmt      = &format;							// hankai2.3 视频格式: 用于一帧图的存储
+	fh->width    = 640;							// hankai2.2 视频制式: 分辨率(点) 帧率... 用于视频整体描述
 	fh->height   = 480;
 
 	/* Put all controls at a sane state */
@@ -1266,7 +1266,7 @@ static int vivi_open(struct inode *inode, struct file *file)
 			V4L2_FIELD_INTERLACED,
 			sizeof(struct vivi_buffer),fh);
 #else
-	videobuf_queue_init(&fh->vb_vidq, &vivi_video_qops,
+	videobuf_queue_init(&fh->vb_vidq, &vivi_video_qops,     // hankai2.3 QB初始化
 			NULL, NULL,
 			fh->type,
 			V4L2_FIELD_INTERLACED,
@@ -1284,7 +1284,7 @@ vivi_read(struct file *file, char __user *data, size_t count, loff_t *ppos)
 	if (fh->type==V4L2_BUF_TYPE_VIDEO_CAPTURE) {
 		if (res_locked(fh->dev))
 			return -EBUSY;
-		return videobuf_read_one(&fh->vb_vidq, data, count, ppos,
+		return videobuf_read_one(&fh->vb_vidq, data, count, ppos,   // hankai3.1  v4l2的buffer准备好空间 一旦有数据了 便会拷贝到上层
 					file->f_flags & O_NONBLOCK);
 	}
 	return 0;
@@ -1361,9 +1361,9 @@ vivi_mmap(struct file *file, struct vm_area_struct * vma)
 
 static const struct file_operations vivi_fops = {
 	.owner		= THIS_MODULE,
-	.open           = vivi_open,
-	.release        = vivi_release,
-	.read           = vivi_read,
+	.open           = vivi_open,					// hankai2.0  // videodev.c video_open
+	.release        = vivi_release,                 // 
+	.read           = vivi_read,                    // hankai3.0
 	.poll		= vivi_poll,
 	.ioctl          = video_ioctl2, /* V4L2 ioctl handler */
 	.mmap		= vivi_mmap,
@@ -1411,13 +1411,13 @@ static int __init vivi_init(void)
 	int ret;
 	struct vivi_dev *dev;
 
-	dev = kzalloc(sizeof(*dev),GFP_KERNEL);
+	dev = kzalloc(sizeof(*dev),GFP_KERNEL);				// hankai1 分配 vvd
 	if (NULL == dev)
 		return -ENOMEM;
-	list_add_tail(&dev->vivi_devlist,&vivi_devlist);
+	list_add_tail(&dev->vivi_devlist,&vivi_devlist);		// hankai1.1 挂到vivi队列上 eg: 用户insmod两个vivi.ko 队列上会有两个vvd
 
 	/* init video dma queues */
-	INIT_LIST_HEAD(&dev->vidq.active);
+	INIT_LIST_HEAD(&dev->vidq.active);				// hankai1.1 初始化vvd的三大队列 + 定时器
 	INIT_LIST_HEAD(&dev->vidq.queued);
 	init_waitqueue_head(&dev->vidq.wq);
 
@@ -1428,7 +1428,7 @@ static int __init vivi_init(void)
 	dev->vidq.timeout.data     = (unsigned long)dev;
 	init_timer(&dev->vidq.timeout);
 
-	ret = video_register_device(&vivi, VFL_TYPE_GRABBER, video_nr);
+	ret = video_register_device(&vivi, VFL_TYPE_GRABBER, video_nr);	// hankai1.2 实例化vd 注册vd  // videodev.c
 	printk(KERN_INFO "Video Technology Magazine Virtual Video Capture Board (Load status: %d)\n", ret);
 	return ret;
 }
@@ -1462,3 +1462,26 @@ MODULE_PARM_DESC(debug,"activates debug info");
 module_param(vid_limit,int,0644);
 MODULE_PARM_DESC(vid_limit,"capture memory limit in megabytes");
 
+/*
+vvd中 有一个(初始化好的)vd(接口的)实例   这个vd接口用于被上层v4l2调用
+
+上层(v4l2)只对vd进行操作 上层(v4l2)不知道vvd的存在 
+相当于 vvd是vd的priv?
+
+
+      应用层
+OS---------------------
+      v4l2抽象层
+         |
+         |
+        \|/
+      vivo层
+         ^
+         |
+        \|/
+OS-----------------------
+    摄像头硬件
+
+
+
+*/

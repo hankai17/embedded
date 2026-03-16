@@ -1690,7 +1690,7 @@ static const struct file_operations video_fops;
  *	%VFL_TYPE_RADIO - A radio card
  */
 
-int video_register_device(struct video_device *vfd, int type, int nr)
+int video_register_device(struct video_device *vfd, int type, int nr)		// hankai1 register
 {
 	int i=0;
 	int base;
@@ -1745,7 +1745,7 @@ int video_register_device(struct video_device *vfd, int type, int nr)
 			return -ENFILE;
 		}
 	}
-	video_device[i]=vfd;
+	video_device[i]=vfd;						// hankai1.1 将vd(底层写的vv驱动) 根据次设备号 放到全局数组中
 	vfd->minor=i;
 	mutex_unlock(&videodev_lock);
 	mutex_init(&vfd->lock);
@@ -1756,7 +1756,7 @@ int video_register_device(struct video_device *vfd, int type, int nr)
 		vfd->class_dev.dev = vfd->dev;
 	vfd->class_dev.class       = &video_class;
 	vfd->class_dev.devt        = MKDEV(VIDEO_MAJOR, vfd->minor);
-	sprintf(vfd->class_dev.class_id, "%s%d", name_base, i - base);
+	sprintf(vfd->class_dev.class_id, "%s%d", name_base, i - base);	// hankai1.2 创建设备
 	ret = class_device_register(&vfd->class_dev);
 	if (ret < 0) {
 		printk(KERN_ERR "%s: class_device_register failed\n",
